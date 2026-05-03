@@ -1,0 +1,240 @@
+
+FreelanceFlow PK
+Product Requirements Document
+
+
+
+
+
+
+
+FreelanceFlow PK is an AI-powered web application built specifically for Pakistani freelancers operating on platforms like Upwork and Fiverr. The platform combines real-time market data (via Tavily search API) with a large language model (Claude API) to automate the four most time-consuming and high-stakes tasks in a freelancer’s workflow: writing proposals, setting competitive rates, drafting client contracts, and optimizing platform profiles.
+
+A key differentiator is the persistent user profile system. FreelanceFlow PK remembers each user’s domain, experience level, past projects, and preferences across sessions, allowing it to generate increasingly personalized and accurate outputs without repeatedly asking for context. New users are guided through a one-time onboarding flow; returning users get instant, context-aware results.
+
+The application is built for the Pak Angels Generative AI Hackathon and is scoped for completion within a 72-hour sprint by a team of three, using Streamlit, Python, Claude API, Tavily API, and SQLite for local user profile persistence.
+
+
+2.1 The Opportunity
+Pakistan is consistently ranked among the top three freelancing nations globally, with over 1.5 million active freelancers generating more than $1 billion USD annually in foreign exchange. Despite this scale, the tooling available to Pakistani freelancers is generic, English-only, and built for Western markets.
+
+2.2 Core Pain Points
+
+Proposal writing is the single biggest barrier to winning jobs. Most beginners send generic proposals that fail to address the client’s specific problem, resulting in extremely low conversion rates.
+Rate-setting is guesswork. Without visibility into current market rates for their skill and experience level, freelancers chronically underprice, leaving significant income on the table.
+Contracts are non-existent. The vast majority of Pakistani freelancers work without any written agreement, exposing them to scope creep, non-payment, and disputes.
+Profile optimization is ignored. Most freelancers write a bio once and never update it, missing keyword and positioning opportunities that directly affect search visibility.
+Language barrier. Freelancers more comfortable in Roman Urdu struggle to produce professional-quality English text for proposals and contracts.
+No memory across sessions. Existing generic AI tools require users to re-enter their skills, experience, and context every single time.
+
+
+3.1 Hackathon Goals
+Build and demo all four core modules within 72 hours
+Demonstrate the persistent user profile system with at least two distinct user personas
+Show a live end-to-end flow: job link in → proposal + rate + contract out in under 60 seconds
+Deploy on Streamlit Cloud for live judging access
+
+3.2 Success Metrics
+
+
+
+Persona A — Alina, the Beginner
+
+
+Persona B — Bilal, the Intermediate
+
+
+
+This is the core differentiator of FreelanceFlow PK. Rather than asking users to re-enter context on every session, the system maintains a persistent profile stored locally in SQLite. The profile is populated during first-time onboarding and updated automatically as the user interacts with the tool.
+
+5.1 Profile Schema
+
+
+5.2 New vs Returning User Flow
+
+New user (first session):
+User opens app → greeted with welcome screen and onboarding prompt
+Form collects: name, domain, experience level, current rate, platforms, top 3 skills, language preference
+Profile saved to SQLite; generated user_id stored in Streamlit session_state
+User taken directly to dashboard — no repeat questions for the rest of the session
+
+Returning user (subsequent sessions):
+App detects user_id in session_state
+Profile loaded silently from SQLite — zero re-entry required
+All four modules auto-populate with stored context
+Profile summary banner shown: “Welcome back, Bilal. React Developer • Intermediate • $15/hr”
+User can update any field at any time from the sidebar
+
+5.3 Auto-Learning Behaviour
+Beyond initial onboarding, the system learns passively from usage:
+Every generated proposal is appended to past_proposals (last 5 kept) so future proposals avoid repetition and mirror the user’s preferred style
+After each rate recommendation is accepted, last_used_rate updates automatically
+total_sessions increments every login — after 10 sessions, the app suggests a rate increase nudge (e.g. “You’ve used FreelanceFlow 10 times — consider raising your rate by $3”)
+Domain and skill updates trigger a prompt style refresh so the AI always reflects current expertise
+
+
+6.1 Module 1 — Proposal Generator
+
+Purpose: Generate a personalized, conversion-optimized proposal tailored to both the specific job and the freelancer’s profile.
+
+Inputs:
+Job description (text paste) OR job URL (Tavily fetches and parses it automatically)
+User profile auto-loaded from SQLite: domain, skills, experience level, language preference, past proposals
+Optional: custom notes the user wants highlighted in the proposal
+
+Processing:
+If URL provided: Tavily fetches the job page and extracts title, description, and requirements
+Prompt builder assembles: job context + full user profile + past proposal style reference + tone instruction
+Claude API returns structured JSON: { opening, body, closing, cta }
+Rendered in Streamlit with section breakdown and copy-to-clipboard button
+
+Output:
+Ready-to-send proposal in English or Roman Urdu based on language_pref
+Automatically saved to past_proposals in user profile (last 5 retained)
+
+Acceptance criteria:
+Proposal references at least 2 specifics from the job description, not just the user’s skills
+Tone adapts to experience level: confident and achievement-focused for intermediate/expert, eager-but-credible for beginner
+Generation completes in under 20 seconds
+
+6.2 Module 2 — Rate Advisor
+
+Purpose: Recommend a competitive hourly or fixed-price rate based on real-time market data and the user’s profile.
+
+Inputs:
+User profile: domain, skills, experience level, current rate, platforms
+Job type: hourly vs fixed price (user selects)
+Optional: job budget if visible in the listing
+
+Processing:
+Tavily searches: “[skill] freelancer hourly rate Upwork 2026” and “[skill] freelance market rate Pakistan”
+Extracted rate data + user profile injected into Claude prompt
+Claude returns: { min_rate_usd, recommended_rate_usd, max_rate_usd, pkr_equivalent, justification, negotiation_tip }
+
+Output:
+Rate range displayed as a visual min-recommended-max band in both PKR and USD
+One-line justification citing the market data source
+One actionable negotiation tip tailored to experience level
+Accepted rate saved to last_used_rate in profile
+
+6.3 Module 3 — Contract Drafter
+
+Purpose: Generate a simple, professional client contract covering scope, deliverables, payment, revisions, and intellectual property.
+
+Inputs:
+Project title and brief description
+Agreed rate and payment terms (milestone vs full upfront)
+Number of revisions included in scope
+User profile: name, domain, platform (auto-filled)
+
+Processing:
+Claude generates contract from a structured legal-style prompt
+Output parsed into clearly labeled sections rendered in Streamlit
+python-docx generates a formatted, downloadable .docx file
+
+Output sections:
+Parties (freelancer + client placeholder)
+Scope of Work
+Deliverables & Timeline
+Payment Terms
+Revision Policy
+Intellectual Property Ownership
+Dispute Resolution
+Downloadable .docx with proper formatting
+
+6.4 Module 4 — Profile Optimizer
+
+Purpose: Rewrite and optimize the freelancer’s Upwork/Fiverr bio and title for search ranking and client conversion.
+
+Inputs:
+Current bio/title pasted by user OR generate from scratch using stored profile
+Target platform: Upwork or Fiverr (user selects)
+User profile: domain, skills, experience level (auto-loaded)
+
+Processing:
+Tavily searches top-ranking profiles in the user’s skill niche on the target platform
+Claude rewrites bio with keyword density, clear value proposition, and social proof hooks
+Returns: { optimized_title, optimized_bio, keyword_list, improvement_notes }
+
+Output:
+Side-by-side before/after comparison view in Streamlit
+Keyword list with explanation of why each keyword matters
+3 specific improvement notes explaining each major change made
+
+
+7.1 Tech Stack
+
+
+7.2 Data Flow
+
+User opens app → session_state checked for existing user_id
+If new: onboarding form shown → SQLite INSERT → profile loaded into session_state
+If returning: SQLite SELECT by user_id → profile silently injected into all module prompts
+User selects a module tab and submits their input
+Python orchestrator assembles: profile context + module-specific input + Tavily live data
+Claude API call returns structured JSON response
+Streamlit renders output panels; SQLite profile updated with new session data
+
+7.3 SQLite Schema
+
+users table:
+
+
+7.4 Prompt Architecture
+Each module uses a two-part prompt structure:
+
+System prompt (static per module):
+Defines role, output format (JSON schema), tone rules, and language instruction
+Instructs Claude to treat the user profile as ground truth and never ask for information already present in the profile
+Specifies that if language_pref is roman_urdu, all user-facing output must be in Roman Urdu while JSON keys remain in English
+
+User prompt (dynamic per request):
+Injects full user profile as a structured block
+Injects job/task context (from user input or Tavily fetch)
+Injects last 2 past proposals for style continuity (proposal module only)
+Injects Tavily search results as a “market context” block
+
+
+
+
+
+
+The following are explicitly excluded from the hackathon version to keep the build focused and completable within 72 hours:
+
+User authentication / login system (profile is session-based with local SQLite only)
+Multi-user cloud sync or shared profiles across devices
+Payment processing or subscription billing of any kind
+Direct Upwork / Fiverr API integration (Tavily + URL parsing is the proxy)
+Email or WhatsApp proposal delivery
+Mobile app (Streamlit web only for v1.0)
+Proposal win-rate analytics or A/B testing
+Voice input or audio output
+
+
+The pitch to judges centers on three reinforcing points:
+
+Pakistan has 1.5M+ freelancers. Even 5% adoption means 75,000 professionals with a dramatically improved income trajectory and fewer client disputes. Scale of impact:
+No existing tool remembers who you are across sessions. This single feature transforms FreelanceFlow from a one-shot generator into a long-term career partner that gets smarter every time you use it. Memory as the moat:
+Live demo: paste a real Upwork job link. Within 30 seconds the judge sees a personalized proposal, a PKR + USD rate recommendation sourced from live web data, and a downloadable contract. Nothing abstract — everything immediately usable. The demo moment:
+
+2-minute demo script:
+Open app as new user — show 60-second onboarding as Bilal (React Dev, Intermediate, $15/hr)
+Paste a real Upwork React job URL — show proposal generated in under 20 seconds with job-specific references
+Switch to Rate Advisor — show live $18–25/hr range with Tavily-sourced justification
+Switch to Contract — fill 3 fields, download .docx in one click
+Close and reopen app as Bilal — show profile loads instantly, zero re-entry, welcome banner visible
+Close with: “This is what Pakistan’s 1.5 million freelancers need — not a generic AI tool, but one that knows them.”
+
+
+
+
+13.1 Required Environment Variables
+Store in a .env file at project root. Never commit to Git — add .env to .gitignore immediately.
+
+
+13.2 Python Dependencies
+
+
+End of Document — FreelanceFlow PK PRD v1.0
+
+Prepared for Pak Angels Gen AI Hackathon • May 2026
