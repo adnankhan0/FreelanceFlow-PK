@@ -4,41 +4,103 @@ Configuration and constants for FreelanceFlow PK
 import os
 from dotenv import load_dotenv
 
-# Load environment variables
+# Load local environment variables (for local dev only)
 load_dotenv()
 
-# API Keys
-# Support both the SDK-standard Anthropic name and the original template name.
-ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY") or os.getenv("CLAUDE_API_KEY")
-CLAUDE_API_KEY = ANTHROPIC_API_KEY
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY") or os.getenv("OPEN_API_KEY")
-TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
+# -----------------------------
+# SAFE SECRET LOADER (IMPORTANT)
+# -----------------------------
+def get_secret(key: str):
+    """
+    Priority:
+    1. Streamlit Secrets (production)
+    2. Environment variables (.env for local)
+    """
+    try:
+        import streamlit as st
+        if hasattr(st, "secrets") and key in st.secrets:
+            return st.secrets[key]
+    except Exception:
+        pass
 
-# Model defaults. These can be overridden in .env without code changes.
+    return os.getenv(key)
+
+
+# -----------------------------
+# API KEYS (FIXED)
+# -----------------------------
+ANTHROPIC_API_KEY = get_secret("ANTHROPIC_API_KEY") or get_secret("CLAUDE_API_KEY")
+
+GEMINI_API_KEY = get_secret("GEMINI_API_KEY") or get_secret("GOOGLE_API_KEY")
+
+GROQ_API_KEY = get_secret("GROQ_API_KEY")
+
+OPENROUTER_API_KEY = get_secret("OPENROUTER_API_KEY") or get_secret("OPEN_API_KEY")
+
+TAVILY_API_KEY = get_secret("TAVILY_API_KEY")
+
+
+# -----------------------------
+# MODEL DEFAULTS
+# -----------------------------
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+
 OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "google/gemini-2.0-flash-001")
+
 GROQ_MODEL = os.getenv("GROQ_MODEL", "llama-3.1-70b-versatile")
+
 ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-3-5-sonnet-20241022")
 
-# Database
-DATABASE_PATH = os.path.join(os.path.dirname(__file__), "data", "freelanceflow.db")
 
-# Application constants
+# -----------------------------
+# PROVIDER AVAILABILITY FLAGS
+# -----------------------------
+AVAILABLE_PROVIDERS = {
+    "gemini": bool(GEMINI_API_KEY),
+    "groq": bool(GROQ_API_KEY),
+    "openrouter": bool(OPENROUTER_API_KEY),
+    "anthropic": bool(ANTHROPIC_API_KEY),
+}
+
+
+# -----------------------------
+# DATABASE
+# -----------------------------
+DATABASE_PATH = os.path.join(
+    os.path.dirname(__file__),
+    "data",
+    "freelanceflow.db"
+)
+
+
+# -----------------------------
+# APP CONSTANTS
+# -----------------------------
 APP_NAME = "FreelanceFlow PK"
 APP_VERSION = "1.0.0"
 
-# Experience Levels
+
+# -----------------------------
+# EXPERIENCE LEVELS
+# -----------------------------
 EXPERIENCE_LEVELS = ["Beginner", "Intermediate", "Advanced", "Expert"]
 
-# Platforms
+
+# -----------------------------
+# PLATFORMS
+# -----------------------------
 PLATFORMS = ["Upwork", "Fiverr", "Freelancer", "Other"]
 
-# Language Options
+
+# -----------------------------
+# LANGUAGES
+# -----------------------------
 LANGUAGES = ["English", "Roman Urdu"]
 
-# Rates in USD
+
+# -----------------------------
+# RATE RANGES (USD)
+# -----------------------------
 RATE_RANGES = {
     "Beginner": {"min": 5, "recommended": 10, "max": 15},
     "Intermediate": {"min": 15, "recommended": 25, "max": 40},
@@ -46,7 +108,10 @@ RATE_RANGES = {
     "Expert": {"min": 50, "recommended": 100, "max": 200},
 }
 
-# Module Names
+
+# -----------------------------
+# MODULES
+# -----------------------------
 MODULES = {
     "proposal_generator": "Proposal Generator",
     "rate_advisor": "Rate Advisor",
